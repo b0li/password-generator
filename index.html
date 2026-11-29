@@ -4,6 +4,7 @@
 
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<meta name="robots" content="noindex, nofollow">
 	<title>Passwort-Generator</title>
 
 	<style>
@@ -33,7 +34,49 @@
 			color: var( --text );
 			font-family: 'DM Sans', system-ui, sans-serif;
 			min-height: 100vh;
+			line-height: 1.5;
 			padding: 32px 16px 64px;
+			position: relative;
+		}
+
+		/* Background grid pattern */
+
+		body::before {
+			content: '';
+			position: fixed;
+			inset: 0;
+			z-index: -1;
+			background-image:
+				linear-gradient( to right, rgba( 255, 255, 255, 0.04 ) 1px, transparent 1px ),
+				linear-gradient( to bottom, rgba( 255, 255, 255, 0.04 ) 1px, transparent 1px );
+			background-size: 24px 24px;
+			mask-image: radial-gradient( ellipse at center, transparent, var( --bg ) );
+			-webkit-mask-image: radial-gradient( ellipse at center, transparent, var( --bg ) );
+		}
+
+		/* Skip link */
+
+		.skip-link {
+			position: absolute;
+			left: -9999px;
+			top: 0;
+			background: var( --accent );
+			color: #1a1d23;
+			padding: 8px 14px;
+			border-radius: 6px;
+			font-size: 0.85rem;
+			font-weight: 600;
+			z-index: 10;
+		}
+
+		.skip-link:focus {
+			left: 16px;
+			top: 16px;
+		}
+
+		.wrap {
+			max-width: 720px;
+			margin: 0 auto;
 		}
 
 		h1 {
@@ -293,13 +336,118 @@
 			opacity: 1;
 		}
 
+		/* Visible focus for keyboard users */
+
+		.btn:focus-visible,
+		.toggle:focus-visible,
+		.pw-output:focus-visible,
+		input[type="range"]:focus-visible {
+			outline: 2px solid var( --accent );
+			outline-offset: 2px;
+		}
+
+		/* Intro heading above stacked accordions */
+
+		.legend-head {
+			margin-top: 28px;
+			margin-bottom: 6px;
+			font-size: 0.72rem;
+			text-transform: uppercase;
+			letter-spacing: 0.04em;
+			color: var( --text-dim );
+			font-weight: 700;
+		}
+
+		.legend-head + .faq { margin-top: 0; }
+		.faq + .faq { margin-top: 8px; }
+
+		/* Accordion */
+
+		.faq {
+			background: var( --surface );
+			border: 1px solid var( --border );
+			border-radius: var( --radius );
+			padding: 0 20px;
+			margin-top: 24px;
+		}
+
+		.faq > summary {
+			display: flex;
+			align-items: center;
+			gap: 10px;
+			padding: 16px 0;
+			font-size: 0.9rem;
+			font-weight: 700;
+			color: var( --text );
+			cursor: pointer;
+			list-style: none;
+		}
+
+		.faq > summary::-webkit-details-marker { display: none; }
+
+		.faq > summary::before {
+			content: "";
+			width: 7px;
+			height: 7px;
+			border-right: 2px solid var( --accent );
+			border-bottom: 2px solid var( --accent );
+			transform: rotate( -45deg );
+			transition: transform 0.2s;
+			flex-shrink: 0;
+		}
+
+		.faq[open] > summary::before { transform: rotate( 45deg ); }
+
+		.faq__body {
+			padding-bottom: 20px;
+			font-size: 0.85rem;
+			color: var( --text-dim );
+		}
+
+		.faq__body p { margin-bottom: 10px; }
+		.faq__body p:last-child { margin-bottom: 0; }
+		.faq__body strong { color: var( --text ); }
+		.faq__body code {
+			font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+			font-size: 0.82em;
+			color: var( --accent );
+		}
+
+		/* Definition list inside an accordion (field reference) */
+
+		.faq dl {
+			display: grid;
+			grid-template-columns: 160px 1fr;
+			gap: 12px 16px;
+			margin: 0;
+		}
+
+		.faq dt {
+			font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+			font-size: 0.82rem;
+			font-weight: 600;
+			color: var( --accent );
+			word-break: break-word;
+		}
+
+		.faq dd { margin: 0; font-size: 0.85rem; color: var( --text-dim ); }
+		.faq dd strong { color: var( --text ); font-weight: 600; }
+
+		/* Recommended-value highlight */
+
+		.rec { color: var( --green ); font-weight: 600; white-space: nowrap; }
+
 		/* Responsive */
 
-		@media ( max-width: 480px ) {
+		@media ( max-width: 520px ) {
 
 			.option-grid {
 				grid-template-columns: 1fr;
 			}
+
+			.faq dl { grid-template-columns: 1fr; gap: 3px 0; }
+			.faq dd { margin-bottom: 10px; }
+			.faq dd:last-child { margin-bottom: 0; }
 
 		}
 
@@ -312,66 +460,127 @@
 </head>
 <body>
 
-	<h1>Passwort-Generator</h1>
-	<p class="subtitle">Sichere Passwörter — lokal im Browser, kein Server</p>
+	<a href="#main-content" class="skip-link" aria-label="Zum Hauptinhalt springen">Zum Hauptinhalt springen</a>
 
-	<div class="card">
+	<div class="wrap">
 
-		<div class="pw-output" id="pwOutput" role="button" tabindex="0" aria-label="Passwort — klicken zum Kopieren">
-			<span class="pw-output__text" id="pwText"></span>
-			<button class="btn btn--ghost" id="copyBtn" aria-label="Passwort kopieren">Kopieren</button>
-		</div><!-- end /.pw-output -->
+		<h1>Passwort-Generator</h1>
+		<p class="subtitle">Sichere Passwörter &middot; lokal im Browser, ohne Backend</p>
 
-		<div class="strength">
-			<div class="strength-bar"><div class="strength-bar__fill" id="strengthFill"></div></div>
-			<span class="strength-label" id="strengthLabel" aria-live="polite"></span>
-		</div><!-- end /.strength -->
+		<main id="main-content">
 
-		<div class="length-control">
-			<span class="length-label">Länge</span>
-			<input type="range" id="lengthSlider" min="4" max="64" value="16" aria-label="Passwortlänge">
-			<span class="length-value" id="lengthValue">16</span>
-		</div><!-- end /.length-control -->
+			<div class="card">
 
-		<div class="option-grid">
+				<div class="pw-output" id="pwOutput" role="button" tabindex="0" aria-label="Passwort — klicken zum Kopieren">
+					<span class="pw-output__text" id="pwText"></span>
+					<button class="btn btn--ghost" id="copyBtn" aria-label="Passwort kopieren">Kopieren</button>
+				</div><!-- end /.pw-output -->
 
-			<div class="option">
-				<button class="toggle" role="switch" aria-checked="true" data-pool="lower" aria-label="Kleinbuchstaben"></button>
-				<div class="option__info">
-					<div class="option__name">Kleinbuchstaben</div>
-					<div class="option__hint">a–z</div>
-				</div>
-			</div><!-- end /.option -->
+				<div class="strength">
+					<div class="strength-bar"><div class="strength-bar__fill" id="strengthFill"></div></div>
+					<span class="strength-label" id="strengthLabel" aria-live="polite"></span>
+				</div><!-- end /.strength -->
 
-			<div class="option">
-				<button class="toggle" role="switch" aria-checked="true" data-pool="upper" aria-label="Großbuchstaben"></button>
-				<div class="option__info">
-					<div class="option__name">Großbuchstaben</div>
-					<div class="option__hint">A–Z</div>
-				</div>
-			</div><!-- end /.option -->
+				<div class="length-control">
+					<span class="length-label">Länge</span>
+					<input type="range" id="lengthSlider" min="4" max="64" value="16" aria-label="Passwortlänge">
+					<span class="length-value" id="lengthValue">16</span>
+				</div><!-- end /.length-control -->
 
-			<div class="option">
-				<button class="toggle" role="switch" aria-checked="true" data-pool="digits" aria-label="Zahlen"></button>
-				<div class="option__info">
-					<div class="option__name">Zahlen</div>
-					<div class="option__hint">0–9</div>
-				</div>
-			</div><!-- end /.option -->
+				<div class="option-grid">
 
-			<div class="option">
-				<button class="toggle" role="switch" aria-checked="true" data-pool="symbols" aria-label="Sonderzeichen"></button>
-				<div class="option__info">
-					<div class="option__name">Sonderzeichen</div>
-					<div class="option__hint">!@#$%&*</div>
-				</div>
-			</div><!-- end /.option -->
+					<div class="option">
+						<button class="toggle" role="switch" aria-checked="true" data-pool="lower" aria-label="Kleinbuchstaben"></button>
+						<div class="option__info">
+							<div class="option__name">Kleinbuchstaben</div>
+							<div class="option__hint">a–z</div>
+						</div>
+					</div><!-- end /.option -->
 
-		</div><!-- end /.option-grid -->
+					<div class="option">
+						<button class="toggle" role="switch" aria-checked="true" data-pool="upper" aria-label="Großbuchstaben"></button>
+						<div class="option__info">
+							<div class="option__name">Großbuchstaben</div>
+							<div class="option__hint">A–Z</div>
+						</div>
+					</div><!-- end /.option -->
 
-		<button class="btn btn--accent btn--block" id="generateBtn">Neues Passwort generieren</button>
+					<div class="option">
+						<button class="toggle" role="switch" aria-checked="true" data-pool="digits" aria-label="Zahlen"></button>
+						<div class="option__info">
+							<div class="option__name">Zahlen</div>
+							<div class="option__hint">0–9</div>
+						</div>
+					</div><!-- end /.option -->
 
-	</div><!-- end /.card -->
+					<div class="option">
+						<button class="toggle" role="switch" aria-checked="true" data-pool="symbols" aria-label="Sonderzeichen"></button>
+						<div class="option__info">
+							<div class="option__name">Sonderzeichen</div>
+							<div class="option__hint">!@#$%&*</div>
+						</div>
+					</div><!-- end /.option -->
+
+				</div><!-- end /.option-grid -->
+
+				<button class="btn btn--accent btn--block" id="generateBtn">Neues Passwort generieren</button>
+
+			</div><!-- end /.card -->
+
+		</main><!-- end /#main-content -->
+
+		<p class="legend-head">Erklärungen</p>
+
+		<details class="faq">
+
+			<summary>Was macht das Tool?</summary>
+
+			<div class="faq__body">
+
+				<p>Erzeugt Passwörter direkt im Browser &ndash; nichts wird hochgeladen oder gespeichert. Die Zufallswerte kommen aus <code>crypto.getRandomValues</code>, dem kryptografisch sicheren Zufallsgenerator des Browsers, nicht aus <code>Math.random</code>.</p>
+
+				<p>Länge und Zeichenklassen wählen, der Rest passiert live: Jedes aktive Set ist mit mindestens einem Zeichen vertreten, danach wird gemischt. Die Stärke wird aus der <strong>Entropie</strong> (<code>Länge &times; log2(Poolgröße)</code>) berechnet.</p>
+
+			</div>
+
+		</details>
+
+		<details class="faq">
+
+			<summary>Felder &amp; Optionen</summary>
+
+			<div class="faq__body">
+
+				<dl>
+
+					<dt>Länge</dt>
+					<dd>Anzahl der Zeichen, 4 bis 64. Mehr Länge bringt mehr Sicherheit als mehr Zeichenklassen. <span class="rec">16+ empfohlen</span>.</dd>
+
+					<dt>Kleinbuchstaben</dt>
+					<dd><code>a&ndash;z</code> in den Pool aufnehmen.</dd>
+
+					<dt>Großbuchstaben</dt>
+					<dd><code>A&ndash;Z</code> in den Pool aufnehmen.</dd>
+
+					<dt>Zahlen</dt>
+					<dd><code>0&ndash;9</code> in den Pool aufnehmen.</dd>
+
+					<dt>Sonderzeichen</dt>
+					<dd>Satz- und Rechenzeichen (<code>!@#$%^&amp;*()-_=+</code>). Mindestens eine Klasse muss aktiv bleiben.</dd>
+
+					<dt>Stärke</dt>
+					<dd>Entropie-Skala: <strong>Schwach</strong> &lt; 40 Bit, <strong>Mittel</strong> 40&ndash;70 Bit, <strong>Stark</strong> &gt; 70 Bit.</dd>
+
+					<dt>Kopieren</dt>
+					<dd>Klick aufs Feld oder auf <strong>Kopieren</strong> legt das Passwort in die Zwischenablage.</dd>
+
+				</dl>
+
+			</div>
+
+		</details>
+
+	</div><!-- end /.wrap -->
 
 	<script>
 
